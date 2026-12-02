@@ -81,7 +81,7 @@ void run_debugger(pid_t child_pid, char* path) {
 				continue;
 			}
 
-			printf(KT_INFO "Usage: p <(r)egisters , (b)reakpoints>\n");
+			printf(KT_INFO "Usage: p <(r)egisters , (b)reakpoints , (s)ymbols>\n");
 			continue;
                 }
 
@@ -93,12 +93,13 @@ void run_debugger(pid_t child_pid, char* path) {
 			if (addr_or_sym == NULL) {
 				printf(KT_INFO "Usage: b <address/symbol>\n");
 			}
-
 			unsigned long long address = strtoull(addr_or_sym, &endptr, 0);
 			breakpoint_t *bp = find_free_breakpoint(breakpoints);
+			symbol_t *sym;
 
 			if (endptr != addr_or_sym && *endptr == '\0') {
 				//printf("ADDRESS: 0x%llx\n", value);
+				sym = find_symbol_by_addr(&symbol_table, address);
 				if (find_breakpoint_by_addr(breakpoints, address)) {
 					printf(KT_INFO "Breakpoint already set at 0x%llx\n", address);
 				}
@@ -114,7 +115,7 @@ void run_debugger(pid_t child_pid, char* path) {
 
 			} else {
 				//printf("SYMBOL: %s\n", addr_or_sym);
-				symbol_t *sym = find_symbol_by_name(&symbol_table, addr_or_sym);
+				sym = find_symbol_by_name(&symbol_table, addr_or_sym);
 				if (find_breakpoint_by_addr(breakpoints, sym->addr)) {
 					printf(KT_INFO "Breakpoint already set at 0x%lx\n", sym->addr);
 				}
@@ -130,7 +131,11 @@ void run_debugger(pid_t child_pid, char* path) {
 
 			}
 
-                        printf(KT_GOOD "Breakpoint set at 0x%lx\n", bp->addr);
+			if (sym && sym-> addr) {
+				printf(KT_GOOD "Breakpoint set at 0x%lx (%s)\n", bp->addr, sym->name);
+			} else {
+				printf(KT_GOOD "Breakpoint set at 0x%lx\n", bp->addr);
+			}
 			continue;
                 }
 
@@ -156,7 +161,7 @@ void run_debugger(pid_t child_pid, char* path) {
 					if (disable_breakpoint(child_pid, bp, breakpoints) < 0) {
 						printf(KT_ERR "Could not disable breakpoint at 0x%lx\n", addr_before_unset);
 					} else {
-						printf(KT_GOOD "Breakpoint at %lx disabled\n", addr_before_unset);
+						printf(KT_GOOD "Breakpoint at 0x%lx disabled\n", addr_before_unset);
 					}
 				}
 			} else {
@@ -261,7 +266,7 @@ void run_debugger(pid_t child_pid, char* path) {
                 }
 
                 if (command[0] == 'h') {
-                        printf(KT_INFO "Commands: \n\t(b)reak <addr>\n\t(p)rint [registers]\n\t(s)tep\n\t(c)ontinue\n\t(q)uit\n\te(x)amine <address> <byte_count>\n\t(h)elp\n");
+                        printf(KT_INFO "Commands: \n\t(b)reak <addr>\n\t(p)rint [registers, breakpoints, symbols]\n\t(s)tep\n\t(c)ontinue\n\t(q)uit\n\te(x)amine <address> <byte_count>\n\t(h)elp\n");
                         continue;
                 }
 

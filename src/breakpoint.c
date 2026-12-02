@@ -13,7 +13,7 @@ int enable_breakpoint(pid_t child_pid, breakpoint_t *bp) {
         // read the data
         errno = 0;
         // use -> because bp is a pointer
-        bp->og_data = ptrace(PTRACE_PEEKTEXT, child_pid, (void *)bp->addr, 0);
+	bp->og_data = ptrace(PTRACE_PEEKTEXT, child_pid, (void *)bp->addr, 0);
 
         if (bp->og_data == (unsigned long)-1 && errno != 0) {
 		printf(KT_ERR "Read data fail!\n");
@@ -32,9 +32,9 @@ int enable_breakpoint(pid_t child_pid, breakpoint_t *bp) {
         0xabababab & ~0xff = 0xababab00
         0xababab00 | 0xcc  = 0xabababcc
         */
-
         data_with_int3 = (bp->og_data & ~0xff) | 0xcc;
-        // write the data with int3
+
+	// write the data with int3
         if (ptrace(PTRACE_POKETEXT, child_pid, (void *)bp->addr, (void *)data_with_int3) < 0) {
 		printf(KT_ERR "Write data fail!\n");
                 perror("ptrace poketext");
@@ -96,7 +96,7 @@ void print_breakpoints(breakpoint_t *breakpoints) {
 	for (int i = 0; i < MAX_BREAKPOINTS; i++) {
 		if (breakpoints[i].used) {
 			found = 1;
-			printf(KT_GOOD "Breakpoint set at: 0x%lx\n", breakpoints[i].addr);
+			printf(KT_GOOD "Breakpoint %d set at: 0x%lx\n", i+1, breakpoints[i].addr);
 		}
 	}
 
